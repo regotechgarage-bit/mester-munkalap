@@ -20,6 +20,14 @@ function ProtectedApp({ children }: { children: React.ReactNode }) {
   return children;
 }
 
+function RecoveryPage() {
+  const { session, loading, recoveryRequired } = useSessionContext();
+  if (loading) return null;
+  if (!session) return <Navigate to="/login" replace />;
+  if (!recoveryRequired) return <Navigate to="/" replace />;
+  return <ResetPassword />;
+}
+
 function PublicLogin() {
   const { session, loading, recoveryRequired } = useSessionContext();
   if (loading) return null;
@@ -37,7 +45,7 @@ const App = () => (
           <Routes>
             <Route path="/login" element={<PublicLogin />} />
             <Route path="/auth/callback" element={<AuthCallback />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/reset-password" element={<RecoveryPage />} />
             <Route path="/" element={<ProtectedApp><Index /></ProtectedApp>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
