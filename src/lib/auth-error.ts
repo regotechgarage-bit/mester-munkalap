@@ -6,5 +6,7 @@ export function getAuthErrorMessage(error: unknown) {
     if (error.status === 429) return "Túl sok próbálkozás. Várj egy kicsit, majd próbáld újra.";
     return error.message;
   }
-  return error instanceof Error ? error.message : "Ismeretlen hitelesítési hiba történt.";
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error !== null && "message" in error && typeof error.message === "string") return error.message;
+  return "Ismeretlen hitelesítési hiba történt.";
 }
