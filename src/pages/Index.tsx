@@ -11,7 +11,7 @@ type WorkOrder = { id: string; number: string; workshopId: string; customer: str
 type Profile = { full_name: string; job_title: string };
 type SavedCustomer = { id: string; name: string; company_name: string | null; vehicles: { id: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null }[] };
 const categories = ["Autószerviz", "Munkagépszerviz", "Műanyag javítás"];
-const rates: Record<string, number> = { "Autószerviz": 14000, "Munkagépszerviz": 22000, "Műanyag javítás": 10000 };
+const defaultRates: Record<string, number> = { "Autószerviz": 14000, "Munkagépszerviz": 22000, "Műanyag javítás": 10000 };
 const statusStyles: Record<WorkOrder["status"], string> = { Folyamatban: "bg-[#e2f2ef] text-[#13766d]", Várakozik: "bg-[#fff1dc] text-[#a66512]", Elkészült: "bg-[#e9edf3] text-[#58677c]" };
 const formatDuration = (seconds: number) => `${Math.floor(seconds / 3600).toString().padStart(2, "0")}:${Math.floor((seconds % 3600) / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 const currency = (value: number) => `${Math.round(value).toLocaleString("hu-HU")} Ft`;
@@ -23,6 +23,7 @@ export default function Index() {
   const [profile, setProfile] = useState<Profile>({ full_name: "", job_title: "Technikus" });
   const [workshop, setWorkshop] = useState<{ id: string; name: string; role: string } | null>(null);
   const [savedCustomers, setSavedCustomers] = useState<SavedCustomer[]>([]);
+  const [serviceRates, setServiceRates] = useState(defaultRates);
   const [setupRequired, setSetupRequired] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -39,6 +40,7 @@ export default function Index() {
   const [newOrder, setNewOrder] = useState({ customer: "", asset: "", category: categories[0], issue: "", technician: "", plate: "", makeModel: "", vin: "", year: "" });
   const [registrationPhoto, setRegistrationPhoto] = useState("");
   const [scanning, setScanning] = useState(false);
+  const rates = serviceRates;
 
   const loadOrders = useCallback(async (workshopId: string) => {
     const { data, error } = await supabase.from("work_orders").select("*").eq("workshop_id", workshopId).order("created_at", { ascending: false });
@@ -64,13 +66,15 @@ export default function Index() {
       if (workshopError) { setLoadError(getAuthErrorMessage(workshopError)); setLoadingData(false); return; }
       if (!active) return;
       setWorkshop({ ...workshopData, role: membership.role }); setSetupRequired(false);
-      const [{ data: rows, error: rowsError }, { data: customerRows, error: customersError }] = await Promise.all([
+      const [{ data: rows, error: rowsError }, { data: customerRows, error: customersError }, { data: rateRows, error: ratesError }] = await Promise.all([
         supabase.from("work_orders").select("*").eq("workshop_id", membership.workshop_id).order("created_at", { ascending: false }),
         supabase.from("customers").select("id, name, company_name, vehicles(id, plate, make_model, vin, year)").eq("workshop_id", membership.workshop_id).order("name"),
+        supabase.from("workshop_service_rates").select("category, hourly_rate").eq("workshop_id", membership.workshop_id),
       ]);
       if (!active) return;
       if (rowsError) setLoadError(getAuthErrorMessage(rowsError)); else setOrders((rows || []).map(fromRow));
       if (customersError) setLoadError(getAuthErrorMessage(customersError)); else setSavedCustomers((customerRows || []) as SavedCustomer[]);
+      if (ratesError) setLoadError(getAuthErrorMessage(ratesError)); else { const configured = { ...defaultRates }; (rateRows || []).forEach((row) => { configured[row.category] = Number(row.hourly_rate); }); setServiceRates(configured); }
       setLoadingData(false);
     };
     void setup();
@@ -125,10 +129,10 @@ export default function Index() {
   const toggleTimer = (id: string) => void saveRows(orders.map((order) => {
     if (order.id !== id || order.status === "Elkészült") return order;
     if (order.startedAt) return { ...order, status: "Várakozik", elapsedSeconds: elapsedFor(order), startedAt: null, isPaused: true };
-    return { ...order, status: "Folyamatban", startedAt: now, isPaused: false, hourlyRate: order.hourlyRate || rates[order.category] || rates["Autószerviz"] };
+    return { ...order, status: "Folyamatban", startedAt: now, isPaused: false, hourlyRate: order.hourlyRate || serviceRates[order.category] || serviceRates["Autószerviz"] };
   }));
   const closeTimer = (id: string) => void saveRows(orders.map((order) => {
-    if (order.id !== id) return order; const seconds = elapsedFor(order); const rate = order.hourlyRate || rates[order.category] || rates["Autószerviz"];
+    if (order.id !== id) return order; const seconds = elapsedFor(order); const rate = order.hourlyRate || serviceRates[order.category] || serviceRates["Autószerviz"];
     return { ...order, status: "Elkészült", elapsedSeconds: seconds, startedAt: null, isPaused: false, hourlyRate: rate, laborCost: seconds / 3600 * rate };
   }));
   const createInvite = async () => {
@@ -144,7 +148,7 @@ export default function Index() {
   return <div className="min-h-screen bg-[#f7f7f4] text-[#202b2a]">
     <aside className={`fixed inset-y-0 left-0 z-30 flex w-[248px] flex-col border-r border-[#e9e9e3] bg-white px-5 py-6 transition-transform lg:translate-x-0 ${mobileMenu ? "translate-x-0" : "-translate-x-full"}`}>
       <div className="mb-10 flex items-center gap-3 px-1"><img src="/regotech-logo.jpeg" alt="RegoTech Garage" className="h-12 w-12 rounded-[14px] object-cover"/><div><div className="text-[15px] font-extrabold tracking-[-.4px]">RegoTech <span className="text-[#0f766e]">Garage</span></div><div className="mt-0.5 text-[10px] font-semibold uppercase tracking-[1.4px] text-[#89928f]">Szervizkezelő</div></div></div>
-      <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[1.5px] text-[#9aa19e]">Munkaterület</div><div className="flex items-center gap-3 rounded-xl bg-[#e8f3f0] px-3 py-3 text-[13px] font-bold text-[#0f766e]"><ClipboardList size={17}/> Munkalapok <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px]">{orders.length}</span></div><Link to="/customers" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold text-[#68716e] hover:bg-[#f5f6f3]"><UsersRound size={17}/> Ügyfelek</Link><Link to="/work-order-assets" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold text-[#68716e] hover:bg-[#f5f6f3]"><Wrench size={17}/> Fotók és alkatrészek</Link><Link to="/completed-work-orders" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold text-[#68716e] hover:bg-[#f5f6f3]"><ClipboardList size={17}/> Lezárt munkalapok</Link>
+      <div className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[1.5px] text-[#9aa19e]">Munkaterület</div><div className="flex items-center gap-3 rounded-xl bg-[#e8f3f0] px-3 py-3 text-[13px] font-bold text-[#0f766e]"><ClipboardList size={17}/> Munkalapok <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[11px]">{orders.length}</span></div><Link to="/customers" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold text-[#68716e] hover:bg-[#f5f6f3]"><UsersRound size={17}/> Ügyfelek</Link><Link to="/work-order-assets" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold text-[#68716e] hover:bg-[#f5f6f3]"><Wrench size={17}/> Fotók és alkatrészek</Link><Link to="/completed-work-orders" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold text-[#68716e] hover:bg-[#f5f6f3]"><ClipboardList size={17}/> Lezárt munkalapok</Link><Link to="/service-rates" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] font-semibold text-[#68716e] hover:bg-[#f5f6f3]"><Settings2 size={17}/> Óradíjak</Link>
       <div className="mb-2 mt-8 px-3 text-[10px] font-bold uppercase tracking-[1.5px] text-[#9aa19e]">Szerviztípusok</div>{categories.map((category, i) => <button key={category} onClick={() => { setFilter("Mindegyik"); setQuery(category === categories[0] ? "" : category === categories[1] ? "munkagép" : "műanyag"); }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] font-medium text-[#68716e] hover:bg-[#f5f6f3]"><span className={`h-2 w-2 rounded-full ${["bg-[#0f766e]", "bg-[#e7a447]", "bg-[#8393aa]"][i]}`}/>{category}</button>)}
       <div className="mt-auto rounded-2xl bg-[#f5f6f2] p-4"><div className="mb-2 flex items-center gap-2 text-[12px] font-bold"><Sparkles size={15} className="text-[#0f766e]"/>{workshop?.name || "Műhely"}</div><p className="text-[11px] leading-[1.6] text-[#78817e]">A munkalapok valós időben szinkronizálódnak a műhely tagjai között.</p></div>
       <div className="mt-5 flex items-center gap-3 border-t border-[#ededE8] pt-5"><div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dbe9e4] text-[12px] font-bold text-[#0f766e]">{profile.full_name.split(/\s+/).map((part) => part[0]).slice(0, 2).join("").toUpperCase() || "RG"}</div><div className="min-w-0 flex-1"><div className="truncate text-[12px] font-bold">{profile.full_name || session?.user.email}</div><div className="mt-0.5 truncate text-[10px] text-[#89928f]">{profile.job_title} · {workshop?.role}</div></div><button onClick={signOut} title="Kijelentkezés" className="rounded-lg p-2 text-[#78817e] hover:bg-[#edf0eb]"><LogOut size={15}/></button></div>
