@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { SessionContextProvider, useSessionContext } from "@/components/SessionContextProvider";
 import Index from "./pages/Index";
+import Customers from "./pages/Customers";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
 import ResetPassword from "./pages/ResetPassword";
@@ -47,6 +48,7 @@ const App = () => (
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/reset-password" element={<RecoveryPage />} />
             <Route path="/" element={<ProtectedApp><Index /></ProtectedApp>} />
+            <Route path="/customers" element={<ProtectedApp><Customers /></ProtectedApp>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </SessionContextProvider>
