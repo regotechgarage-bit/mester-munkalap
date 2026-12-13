@@ -1,6 +1,6 @@
 import { Auth } from "@supabase/auth-ui-react";
 import { ThemeSupa } from "@supabase/auth-ui-shared";
-import { ClipboardList, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionContext } from "@/components/SessionContextProvider";
 import "./auth.css";
@@ -68,7 +68,7 @@ export default function Login() {
       <div className="auth-decoration auth-decoration-two" />
       <section className="auth-card">
         <div className="auth-brand">
-          <div className="auth-logo"><ClipboardList size={23} /></div>
+          <img src="/regotech-logo.jpeg" alt="RegoTech Garage" className="h-14 w-14 rounded-[15px] object-cover" />
           <div><strong>RegoTech <span>Garage</span></strong><small>Szervizkezelő</small></div>
         </div>
         <div className="auth-intro">

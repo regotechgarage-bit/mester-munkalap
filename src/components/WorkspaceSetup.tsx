@@ -50,7 +50,7 @@ export function WorkspaceSetup({ user, onComplete }: { user: User; onComplete: (
     <main className="min-h-screen bg-[#f7f7f4] px-4 py-10 text-[#202b2a] md:grid md:place-items-center">
       <section className="mx-auto w-full max-w-[560px] rounded-[24px] border border-[#e7e9e3] bg-white p-6 shadow-[0_12px_36px_rgba(35,47,43,.07)] md:p-9">
         <div className="mb-7 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-[15px] bg-[#0f766e] text-white"><ClipboardList size={22} /></div>
+          <img src="/regotech-logo.jpeg" alt="RegoTech Garage" className="h-14 w-14 rounded-[15px] object-cover" />
           <div><div className="text-[15px] font-extrabold">RegoTech <span className="text-[#0f766e]">Garage</span></div><div className="mt-1 text-[10px] font-semibold uppercase tracking-[1.2px] text-[#89928f]">Első beállítás</div></div>
         </div>
         <h1 className="text-[25px] font-bold tracking-[-.8px]">Állítsuk be a műhelyedet</h1>
