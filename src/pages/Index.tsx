@@ -125,7 +125,8 @@ export default function Index() {
     return { ...order, status: "Elkészült", elapsedSeconds: seconds, startedAt: null, isPaused: false, hourlyRate: rate, laborCost: seconds / 3600 * rate };
   }));
   const createInvite = async () => {
-    if (!workshop) return; const { data, error } = await supabase.rpc("create_workshop_invite", { p_workshop_id: workshop.id });
+    if (!workshop || !["owner", "manager"].includes(workshop.role)) return;
+    const { data, error } = await supabase.rpc("create_workshop_invite", { p_workshop_id: workshop.id });
     if (error) { setLoadError(getAuthErrorMessage(error)); return; } setInviteCode(data || "");
   };
   const signOut = async () => { await supabase.auth.signOut(); };
