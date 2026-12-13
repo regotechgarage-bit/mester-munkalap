@@ -10,6 +10,7 @@ import WorkOrderAssets from "./pages/WorkOrderAssets";
 import CompletedWorkOrders from "./pages/CompletedWorkOrders";
 import WorkOrderPdf from "./pages/WorkOrderPdf";
 import ServiceRates from "./pages/ServiceRates";
+import ManualWorkTime from "./pages/ManualWorkTime";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
 import ResetPassword from "./pages/ResetPassword";
@@ -57,6 +58,7 @@ const App = () => (
             <Route path="/completed-work-orders" element={<ProtectedApp><CompletedWorkOrders /></ProtectedApp>} />
             <Route path="/work-orders/:id/pdf" element={<ProtectedApp><WorkOrderPdf /></ProtectedApp>} />
             <Route path="/service-rates" element={<ProtectedApp><ServiceRates /></ProtectedApp>} />
+            <Route path="/manual-work-time" element={<ProtectedApp><ManualWorkTime /></ProtectedApp>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </SessionContextProvider>

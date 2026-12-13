@@ -4,7 +4,7 @@ import { ArrowLeft, Download, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getAuthErrorMessage } from "@/lib/auth-error";
 
-type Order = { id: string; workshop_id: string; number: string; customer: string; asset: string; category: string; issue: string; date: string; technician: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null; elapsed_seconds: number; hourly_rate: number | null; labor_cost: number | null; registration_photo: string | null };
+type Order = { id: string; workshop_id: string; number: string; customer: string; asset: string; category: string; issue: string; date: string; technician: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null; elapsed_seconds: number; manual_minutes: number; hourly_rate: number | null; labor_cost: number | null; registration_photo: string | null };
 type Part = { id: string; name: string; quantity: number; unit_price: number };
 type Photo = { id: string; url: string };
 const money = (value: number) => `${Math.round(value).toLocaleString("hu-HU")} Ft`;
@@ -29,7 +29,7 @@ export default function WorkOrderPdf() {
       ]);
       if (!active) return;
       if (partsResult.error || photosResult.error) setError(getAuthErrorMessage(partsResult.error || photosResult.error));
-      setOrder(row as Order); setWorkshopName(workshopResult.data?.name || "Műhely"); setParts((partsResult.data || []) as Part[]);
+      setOrder({ ...row, elapsed_seconds: row.elapsed_seconds + (row.manual_minutes || 0) * 60 } as Order); setWorkshopName(workshopResult.data?.name || "Műhely"); setParts((partsResult.data || []) as Part[]);
       const signed = await Promise.all((photosResult.data || []).map(async (photo) => {
         const { data } = await supabase.storage.from("work-order-photos").createSignedUrl(photo.storage_path, 3600);
         return { id: photo.id, url: data?.signedUrl || "" };
