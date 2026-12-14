@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { recognize } from "tesseract.js";
-import { Activity, ArrowDownUp, Bell, CarFront, Check, ChevronDown, ClipboardList, Clock3, Copy, HardHat, Layers3, LogOut, Menu, Pause, Pencil, Play, Plus, Search, Settings2, SlidersHorizontal, Sparkles, UsersRound, Wrench, X, CircleStop } from "lucide-react";
+import { Activity, ArrowDownUp, Bell, CarFront, Check, ChevronDown, ClipboardList, Clock3, Copy, HardHat, Layers3, LogOut, Menu, PackagePlus, Pause, Pencil, Play, Plus, Search, Settings2, SlidersHorizontal, Sparkles, UsersRound, Wrench, X, CircleStop } from "lucide-react";
 import { useSessionContext } from "@/components/SessionContextProvider";
 import { WorkspaceSetup } from "@/components/WorkspaceSetup";
 import { supabase } from "@/integrations/supabase/client";
