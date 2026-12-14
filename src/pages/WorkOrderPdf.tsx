@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getAuthErrorMessage } from "@/lib/auth-error";
 
 type Order = { id: string; workshop_id: string; number: string; customer: string; asset: string; category: string; issue: string; date: string; technician: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null; elapsed_seconds: number; manual_minutes: number; hourly_rate: number | null; labor_cost: number | null; registration_photo: string | null };
-type Part = { id: string; name: string; quantity: number; unit_price: number; markup_percent: number };
+type Part = { id: string; name: string; part_number: string | null; quantity: number; unit_price: number; markup_percent: number };
 type Photo = { id: string; url: string };
 const money = (value: number) => `${Math.round(value).toLocaleString("hu-HU")} Ft`;
 const duration = (seconds: number) => `${Math.floor(seconds / 3600)} óra ${Math.floor((seconds % 3600) / 60)} perc`;
@@ -26,7 +26,7 @@ export default function WorkOrderPdf() {
       if (orderError || !row) { if (active) { setError(orderError ? getAuthErrorMessage(orderError) : "A lezárt munkalap nem található."); setLoading(false); } return; }
       const [workshopResult, partsResult, photosResult] = await Promise.all([
         supabase.from("workshops").select("name").eq("id", row.workshop_id).maybeSingle(),
-        supabase.from("work_order_parts").select("id, name, quantity, unit_price, markup_percent").eq("work_order_id", id).order("created_at"),
+        supabase.from("work_order_parts").select("id, name, part_number, quantity, unit_price, markup_percent").eq("work_order_id", id).order("created_at"),
         supabase.from("work_order_photos").select("id, storage_path").eq("work_order_id", id).order("created_at"),
       ]);
       if (!active) return;
