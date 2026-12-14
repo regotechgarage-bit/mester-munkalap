@@ -7,6 +7,7 @@ import { getAuthErrorMessage } from "@/lib/auth-error";
 type Order = { id: string; workshop_id: string; number: string; customer: string; asset: string; category: string; issue: string; date: string; technician: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null; elapsed_seconds: number; manual_minutes: number; hourly_rate: number | null; labor_cost: number | null; registration_photo: string | null };
 type Part = { id: string; name: string; part_number: string | null; quantity: number; unit_price: number; markup_percent: number };
 type Photo = { id: string; url: string };
+type ManualTimeEntry = { id: string; description: string; minutes: number };
 const money = (value: number) => `${Math.round(value).toLocaleString("hu-HU")} Ft`;
 const duration = (seconds: number) => `${Math.floor(seconds / 3600)} óra ${Math.floor((seconds % 3600) / 60)} perc`;
 const sellUnitPrice = (part: Part) => Number(part.unit_price) * (1 + Number(part.markup_percent || 0) / 100);
@@ -15,6 +16,7 @@ export default function WorkOrderPdf() {
   const { id = "" } = useParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [parts, setParts] = useState<Part[]>([]);
+  const [manualEntries, setManualEntries] = useState<ManualTimeEntry[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [workshopName, setWorkshopName] = useState("");
   const [error, setError] = useState("");
@@ -24,16 +26,18 @@ export default function WorkOrderPdf() {
     const load = async () => {
       const { data: row, error: orderError } = await supabase.from("work_orders").select("*").eq("id", id).eq("status", "Elkészült").maybeSingle();
       if (orderError || !row) { if (active) { setError(orderError ? getAuthErrorMessage(orderError) : "A lezárt munkalap nem található."); setLoading(false); } return; }
-      const [workshopResult, partsResult, photosResult] = await Promise.all([
+      const [workshopResult, partsResult, photosResult, manualEntriesResult] = await Promise.all([
         supabase.from("workshops").select("name").eq("id", row.workshop_id).maybeSingle(),
         supabase.from("work_order_parts").select("id, name, part_number, quantity, unit_price, markup_percent").eq("work_order_id", id).order("created_at"),
         supabase.from("work_order_photos").select("id, storage_path").eq("work_order_id", id).order("created_at"),
+        supabase.from("work_order_manual_time_entries").select("id, description, minutes").eq("work_order_id", id).order("created_at"),
       ]);
       if (!active) return;
-      if (partsResult.error || photosResult.error) setError(getAuthErrorMessage(partsResult.error || photosResult.error));
+      if (partsResult.error || photosResult.error || manualEntriesResult.error) setError(getAuthErrorMessage(partsResult.error || photosResult.error || manualEntriesResult.error));
       setOrder({ ...row, elapsed_seconds: row.elapsed_seconds + (row.manual_minutes || 0) * 60 } as Order);
       setWorkshopName(workshopResult.data?.name || "Műhely");
       setParts((partsResult.data || []) as Part[]);
+      setManualEntries((manualEntriesResult.data || []) as ManualTimeEntry[]);
       const signed = await Promise.all((photosResult.data || []).map(async (photo) => {
         const { data } = await supabase.storage.from("work-order-photos").createSignedUrl(photo.storage_path, 3600);
         return { id: photo.id, url: data?.signedUrl || "" };
