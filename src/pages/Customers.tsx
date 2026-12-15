@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSessionContext } from "@/components/SessionContextProvider";
 import { getAuthErrorMessage } from "@/lib/auth-error";
 
-type Vehicle = { id: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null };
+type Vehicle = { id: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null; inspection_expires_on: string | null };
 type Customer = { id: string; customer_type: "individual" | "company"; name: string; company_name: string | null; tax_number: string | null; phone: string | null; email: string | null; vehicles: Vehicle[] };
 type CustomerForm = { name: string; company_name: string; tax_number: string; phone: string; email: string };
 const blankForm: CustomerForm = { name: "", company_name: "", tax_number: "", phone: "", email: "" };
