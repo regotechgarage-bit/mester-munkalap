@@ -1,20 +1,20 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+const corsHeaders = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret" };
 const functionName = "inspection-reminders";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return new Response("Unauthorized", { status: 401, headers: corsHeaders });
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: authHeader } } });
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(authHeader.replace("Bearer ", ""));
-  if (claimsError || claimsData?.claims?.role !== "service_role") return new Response("Unauthorized", { status: 401, headers: corsHeaders });
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const suppliedSecret = req.headers.get("x-cron-secret") || "";
+  const { data: secretRecord, error: secretError } = await admin.from("internal_reminder_secrets").select("secret_hash").eq("id", true).maybeSingle();
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(suppliedSecret)));
+  const suppliedHash = Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  if (secretError || !secretRecord?.secret_hash || suppliedHash !== secretRecord.secret_hash) return new Response("Unauthorized", { status: 401, headers: corsHeaders });
   const resendKey = Deno.env.get("RESEND_API_KEY");
   const sender = Deno.env.get("RESEND_FROM_EMAIL");
   if (!resendKey || !sender) return new Response("Email provider is not configured", { status: 503, headers: corsHeaders });
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const expiry = new Date(); expiry.setUTCDate(expiry.getUTCDate() + 30);
   const remindDate = expiry.toISOString().slice(0, 10);
   const { data: vehicles, error: queryError } = await admin.from("vehicles").select("id, plate, make_model, inspection_expires_on, inspection_reminder_sent_for, customers!inner(name, company_name, email)").eq("inspection_expires_on", remindDate);
@@ -34,4 +34,3 @@ serve(async (req) => {
   console.info(`[${functionName}] Reminder run completed`, { date: remindDate, sent });
   return new Response(JSON.stringify({ sent, reminderDate: remindDate }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 });
-

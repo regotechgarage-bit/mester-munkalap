@@ -14,6 +14,7 @@ import ManualWorkTime from "./pages/ManualWorkTime";
 import Appointments from "./pages/Appointments";
 import Inventory from "./pages/Inventory";
 import InspectionReminders from "./pages/InspectionReminders";
+import Vehicles from "./pages/Vehicles";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
 import ResetPassword from "./pages/ResetPassword";
@@ -65,6 +66,7 @@ const App = () => (
             <Route path="/appointments" element={<ProtectedApp><Appointments /></ProtectedApp>} />
             <Route path="/inventory" element={<ProtectedApp><Inventory /></ProtectedApp>} />
             <Route path="/inspection-reminders" element={<ProtectedApp><InspectionReminders /></ProtectedApp>} />
+            <Route path="/vehicles" element={<ProtectedApp><Vehicles /></ProtectedApp>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </SessionContextProvider>
