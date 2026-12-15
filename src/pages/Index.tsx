@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { recognize } from "tesseract.js";
-import { Activity, ArrowDownUp, Bell, CalendarClock, CarFront, Check, ChevronDown, ClipboardList, Clock3, Copy, HardHat, Layers3, LogOut, Menu, PackagePlus, Pause, Pencil, Play, Plus, Search, Settings2, SlidersHorizontal, Sparkles, UsersRound, Wrench, X, CircleStop } from "lucide-react";
+import { Activity, ArrowDownUp, Bell, CalendarClock, CarFront, Check, ChevronDown, ClipboardList, Clock3, Copy, HardHat, Layers3, LogOut, Menu, PackagePlus, Pause, Pencil, Play, Plus, Search, Settings2, SlidersHorizontal, Sparkles, UsersRound, Wrench, X, CircleStop, Trash2 } from "lucide-react";
 import { useSessionContext } from "@/components/SessionContextProvider";
 import { WorkspaceSetup } from "@/components/WorkspaceSetup";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,6 +44,7 @@ export default function Index() {
   const rates = serviceRates;
   canShowMoney = workshop?.role === "owner";
   travelCategoryDraft = newOrder.category;
+  formEditingDraft = Boolean(editingId);
 
   const loadOrders = useCallback(async (workshopId: string, isOwner = false) => {
     const { data, error } = await supabase.from(isOwner ? "work_orders" : "work_orders_team").select("*").eq("workshop_id", workshopId).order("created_at", { ascending: false });
@@ -120,6 +121,14 @@ export default function Index() {
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault(); if (!workshop) return; setSaving(true); setMessage("");
     const formData = new FormData(event.currentTarget as HTMLFormElement);
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    if (submitter?.value === "delete" && editingId) {
+      const order = orders.find((item) => item.id === editingId);
+      const deleted = order ? await deleteWorkOrder(order) : false;
+      setSaving(false);
+      if (deleted) { setModal(false); resetForm(); }
+      return;
+    }
     const travelKilometers = Math.max(0, Number(formData.get("travelKilometers")) || 0);
     const travelMinutes = Math.max(0, Math.floor(Number(formData.get("travelMinutes")) || 0));
     if (editingId) {
@@ -141,6 +150,13 @@ export default function Index() {
     if (order.id !== id) return order; const seconds = elapsedFor(order); const rate = order.hourlyRate || serviceRates[order.category] || serviceRates["Autószerviz"];
     return { ...order, status: "Elkészült", elapsedSeconds: seconds - (order.manualMinutes || 0) * 60, startedAt: null, isPaused: false, hourlyRate: rate, laborCost: seconds / 3600 * rate };
   }));
+  const deleteWorkOrder = async (order: WorkOrder): Promise<boolean> => {
+    if (!window.confirm(`Biztosan törlöd a(z) ${order.number} munkalapot? Ez a művelet nem vonható vissza.`)) return false;
+    const { error } = await supabase.from("work_orders").delete().eq("id", order.id);
+    if (error) { setLoadError(getAuthErrorMessage(error)); return false; }
+    setOrders((current) => current.filter((item) => item.id !== order.id));
+    return true;
+  };
   const createInvite = async () => {
     if (!workshop || !["owner", "manager"].includes(workshop.role)) return;
     const { data, error } = await supabase.rpc("create_workshop_invite", { p_workshop_id: workshop.id });
@@ -185,5 +201,6 @@ const inputClass = "mt-1.5 w-full rounded-xl border border-[#e6e8e2] bg-[#fbfbf9
 let travelKilometersDraft = 0;
 let travelMinutesDraft = 0;
 let travelCategoryDraft = "";
-function Field({ label, children }: { label: string; children: React.ReactNode }) { if (label === "Hiba / elvégzendő munka") return <div><label className="block text-[11px] font-semibold text-[#58625e]">{label}{children}</label>{travelCategoryDraft === "Munkagépszerviz" && <div className="mt-3 grid grid-cols-2 gap-3"><label className="text-[11px] font-semibold text-[#58625e]">Megtett út (km)<input name="travelKilometers" type="number" min="0" step="0.1" defaultValue={travelKilometersDraft} className={inputClass}/></label><label className="text-[11px] font-semibold text-[#58625e]">Utazási idő (perc)<input name="travelMinutes" type="number" min="0" step="1" defaultValue={travelMinutesDraft} className={inputClass}/></label></div>}</div>; return <label className="block text-[11px] font-semibold text-[#58625e]">{label}{children}</label>; }
+let formEditingDraft = false;
+function Field({ label, children }: { label: string; children: React.ReactNode }) { if (label === "Hiba / elvégzendő munka") return <div><label className="block text-[11px] font-semibold text-[#58625e]">{label}{children}</label>{travelCategoryDraft === "Munkagépszerviz" && <div className="mt-3 grid grid-cols-2 gap-3"><label className="text-[11px] font-semibold text-[#58625e]">Megtett út (km)<input name="travelKilometers" type="number" min="0" step="0.1" defaultValue={travelKilometersDraft} className={inputClass}/></label><label className="text-[11px] font-semibold text-[#58625e]">Utazási idő (perc)<input name="travelMinutes" type="number" min="0" step="1" defaultValue={travelMinutesDraft} className={inputClass}/></label></div>}{formEditingDraft && <button type="submit" name="action" value="delete" className="mt-3 inline-flex h-9 items-center gap-2 rounded-xl border border-[#f0d7d2] px-3 text-[11px] font-bold text-[#a64f43] hover:bg-[#fff4f1]"><Trash2 size={14}/>Munkalap törlése</button>}</div>; return <label className="block text-[11px] font-semibold text-[#58625e]">{label}{children}</label>; }
 function Stat({ icon, label, value, color, note }: { icon: React.ReactNode; label: string; value: number; color: string; note: string }) { const shades: Record<string, string> = { teal: "bg-[#e6f3ef] text-[#0f766e]", amber: "bg-[#fff1dc] text-[#b77b2d]", blue: "bg-[#e9edf4] text-[#62738d]" }; return <div className="rounded-[18px] border border-[#e9e9e3] bg-white p-4 md:p-5"><div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-[#7b8580]">{label}</span><span className={`flex h-8 w-8 items-center justify-center rounded-xl ${shades[color]}`}>{icon}</span></div><div className="mt-3 flex items-end justify-between"><span className="text-[27px] font-bold leading-none tracking-[-1px]">{value}</span><span className="hidden text-[10px] text-[#9aa19e] sm:block">{note}</span></div></div>; }
