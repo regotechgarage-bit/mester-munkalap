@@ -7,7 +7,7 @@ import { WorkspaceSetup } from "@/components/WorkspaceSetup";
 import { supabase } from "@/integrations/supabase/client";
 import { getAuthErrorMessage } from "@/lib/auth-error";
 
-type WorkOrder = { id: string; number: string; workshopId: string; customer: string; asset: string; category: string; issue: string; status: "Folyamatban" | "Várakozik" | "Elkészült"; date: string; technician: string; plate: string; makeModel: string; vin: string; year: string; registrationPhoto: string; elapsedSeconds: number; manualMinutes: number; startedAt: number | null; isPaused: boolean; hourlyRate: number | null; laborCost: number | null };
+type WorkOrder = { id: string; number: string; workshopId: string; customer: string; asset: string; category: string; issue: string; status: "Folyamatban" | "Várakozik" | "Elkészült"; date: string; technician: string; plate: string; makeModel: string; vin: string; year: string; registrationPhoto: string; elapsedSeconds: number; manualMinutes: number; travelKilometers: number; travelMinutes: number; startedAt: number | null; isPaused: boolean; hourlyRate: number | null; laborCost: number | null };
 type Profile = { full_name: string; job_title: string };
 type SavedCustomer = { id: string; name: string; company_name: string | null; vehicles: { id: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null }[] };
 const categories = ["Autószerviz", "Munkagépszerviz", "Műanyag javítás"];
@@ -16,7 +16,7 @@ const statusStyles: Record<WorkOrder["status"], string> = { Folyamatban: "bg-[#e
 const formatDuration = (seconds: number) => `${Math.floor(seconds / 3600).toString().padStart(2, "0")}:${Math.floor((seconds % 3600) / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
 let canShowMoney = false;
 const currency = (value: number) => canShowMoney ? `${Math.round(value).toLocaleString("hu-HU")} Ft` : "••••";
-const fromRow = (row: any): WorkOrder => ({ id: row.id, number: row.number, workshopId: row.workshop_id, customer: row.customer, asset: row.asset, category: row.category, issue: row.issue, status: row.status, date: row.date, technician: row.technician, plate: row.plate || "", makeModel: row.make_model || "", vin: row.vin || "", year: row.year || "", registrationPhoto: row.registration_photo || "", elapsedSeconds: row.elapsed_seconds || 0, manualMinutes: row.manual_minutes || 0, startedAt: row.started_at ? new Date(row.started_at).getTime() : null, isPaused: row.is_paused || false, hourlyRate: row.hourly_rate ? Number(row.hourly_rate) : null, laborCost: row.labor_cost === null ? null : Number(row.labor_cost) });
+const fromRow = (row: any): WorkOrder => ({ id: row.id, number: row.number, workshopId: row.workshop_id, customer: row.customer, asset: row.asset, category: row.category, issue: row.issue, status: row.status, date: row.date, technician: row.technician, plate: row.plate || "", makeModel: row.make_model || "", vin: row.vin || "", year: row.year || "", registrationPhoto: row.registration_photo || "", elapsedSeconds: row.elapsed_seconds || 0, manualMinutes: row.manual_minutes || 0, travelKilometers: Number(row.travel_kilometers || 0), travelMinutes: Number(row.travel_minutes || 0), startedAt: row.started_at ? new Date(row.started_at).getTime() : null, isPaused: row.is_paused || false, hourlyRate: row.hourly_rate ? Number(row.hourly_rate) : null, laborCost: row.labor_cost === null ? null : Number(row.labor_cost) });
 
 export default function Index() {
   const { session } = useSessionContext();
@@ -38,7 +38,7 @@ export default function Index() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [inviteCode, setInviteCode] = useState("");
-  const [newOrder, setNewOrder] = useState({ customer: "", asset: "", category: categories[0], issue: "", technician: "", plate: "", makeModel: "", vin: "", year: "" });
+  const [newOrder, setNewOrder] = useState({ customer: "", asset: "", category: categories[0], issue: "", technician: "", plate: "", makeModel: "", vin: "", year: "", travelKilometers: "0", travelMinutes: "0" });
   const [registrationPhoto, setRegistrationPhoto] = useState("");
   const [scanning, setScanning] = useState(false);
   const rates = serviceRates;
@@ -92,7 +92,7 @@ export default function Index() {
 
   const saveRows = async (rows: WorkOrder[]) => {
     setOrders(rows);
-    const values = rows.map((order) => ({ id: order.id, workshop_id: order.workshopId, number: order.number, customer: order.customer, asset: order.asset, category: order.category, issue: order.issue, status: order.status, date: order.date, technician: order.technician, plate: order.plate || null, make_model: order.makeModel || null, vin: order.vin || null, year: order.year || null, registration_photo: order.registrationPhoto || null, elapsed_seconds: order.elapsedSeconds, manual_minutes: order.manualMinutes || 0, started_at: order.startedAt ? new Date(order.startedAt).toISOString() : null, is_paused: order.isPaused, hourly_rate: order.hourlyRate, labor_cost: order.laborCost }));
+    const values = rows.map((order) => ({ id: order.id, workshop_id: order.workshopId, number: order.number, customer: order.customer, asset: order.asset, category: order.category, issue: order.issue, status: order.status, date: order.date, technician: order.technician, plate: order.plate || null, make_model: order.makeModel || null, vin: order.vin || null, year: order.year || null, registration_photo: order.registrationPhoto || null, elapsed_seconds: order.elapsedSeconds, manual_minutes: order.manualMinutes || 0, travel_kilometers: order.travelKilometers || 0, travel_minutes: order.travelMinutes || 0, started_at: order.startedAt ? new Date(order.startedAt).toISOString() : null, is_paused: order.isPaused, hourly_rate: order.hourlyRate, labor_cost: order.laborCost }));
     const { error } = await supabase.from("work_orders").upsert(values, { onConflict: "id" });
     if (error) { setLoadError(getAuthErrorMessage(error)); if (workshop) void loadOrders(workshop.id, workshop.role === "owner"); }
   };
@@ -114,16 +114,19 @@ export default function Index() {
     } catch { setMessage("A felismerés nem sikerült; írd be az adatokat kézzel."); } finally { setScanning(false); }
   };
 
-  const resetForm = () => { const options = savedCustomers.map((customer, index) => `${index + 1}. ${customer.company_name ? `${customer.company_name} — ` : ""}${customer.name}`).join("\n"); const choice = savedCustomers.length ? window.prompt(`Válassz mentett ügyfelet a sorszám megadásával, vagy hagyd üresen kézi megadáshoz:\n${options}`) : null; const customer = choice ? savedCustomers[Number(choice) - 1] : undefined; const vehicleChoice = customer?.vehicles.length ? window.prompt(`Válassz járművet a sorszámával:\n${customer.vehicles.map((v, index) => `${index + 1}. ${v.plate || "Rendszám nélkül"} ${v.make_model || ""}`).join("\n")}`) : null; const selectedVehicle = vehicleChoice && customer ? customer.vehicles[Number(vehicleChoice) - 1] : undefined; setNewOrder({ customer: customer?.company_name || customer?.name || "", asset: selectedVehicle ? [selectedVehicle.make_model, selectedVehicle.plate].filter(Boolean).join(" · ") : "", category: categories[0], issue: "", technician: profile.full_name || "", plate: selectedVehicle?.plate || "", makeModel: selectedVehicle?.make_model || "", vin: selectedVehicle?.vin || "", year: selectedVehicle?.year || "" }); setRegistrationPhoto(""); setMessage(""); setEditingId(null); };
-  const openEdit = (order: WorkOrder) => { setEditingId(order.id); setNewOrder({ customer: order.customer, asset: order.asset, category: order.category, issue: order.issue, technician: order.technician, plate: order.plate, makeModel: order.makeModel, vin: order.vin, year: order.year }); setRegistrationPhoto(order.registrationPhoto); setMessage(""); setModal(true); };
+  const resetForm = () => { const options = savedCustomers.map((customer, index) => `${index + 1}. ${customer.company_name ? `${customer.company_name} — ` : ""}${customer.name}`).join("\n"); const choice = savedCustomers.length ? window.prompt(`Válassz mentett ügyfelet a sorszám megadásával, vagy hagyd üresen kézi megadáshoz:\n${options}`) : null; const customer = choice ? savedCustomers[Number(choice) - 1] : undefined; const vehicleChoice = customer?.vehicles.length ? window.prompt(`Válassz járművet a sorszámával:\n${customer.vehicles.map((v, index) => `${index + 1}. ${v.plate || "Rendszám nélkül"} ${v.make_model || ""}`).join("\n")}`) : null; const selectedVehicle = vehicleChoice && customer ? customer.vehicles[Number(vehicleChoice) - 1] : undefined; travelKilometersDraft = 0; travelMinutesDraft = 0; setNewOrder({ customer: customer?.company_name || customer?.name || "", asset: selectedVehicle ? [selectedVehicle.make_model, selectedVehicle.plate].filter(Boolean).join(" · ") : "", category: categories[0], issue: "", technician: profile.full_name || "", plate: selectedVehicle?.plate || "", makeModel: selectedVehicle?.make_model || "", vin: selectedVehicle?.vin || "", year: selectedVehicle?.year || "", travelKilometers: "0", travelMinutes: "0" }); setRegistrationPhoto(""); setMessage(""); setEditingId(null); };
+  const openEdit = (order: WorkOrder) => { travelKilometersDraft = order.travelKilometers; travelMinutesDraft = order.travelMinutes; setEditingId(order.id); setNewOrder({ customer: order.customer, asset: order.asset, category: order.category, issue: order.issue, technician: order.technician, plate: order.plate, makeModel: order.makeModel, vin: order.vin, year: order.year, travelKilometers: String(order.travelKilometers), travelMinutes: String(order.travelMinutes) }); setRegistrationPhoto(order.registrationPhoto); setMessage(""); setModal(true); };
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault(); if (!workshop) return; setSaving(true); setMessage("");
+    const formData = new FormData(event.currentTarget as HTMLFormElement);
+    const travelKilometers = Math.max(0, Number(formData.get("travelKilometers")) || 0);
+    const travelMinutes = Math.max(0, Math.floor(Number(formData.get("travelMinutes")) || 0));
     if (editingId) {
       const current = orders.find((order) => order.id === editingId); if (!current) return;
-      await saveRows(orders.map((order) => order.id === editingId ? { ...order, ...newOrder, registrationPhoto } : order));
+      await saveRows(orders.map((order) => order.id === editingId ? { ...order, ...newOrder, travelKilometers, travelMinutes, registrationPhoto } : order));
     } else {
       const nextNumber = Math.max(2042, ...orders.map((order) => Number(order.number.replace(/^ML-/, "")) || 0)) + 1;
-      const order: WorkOrder = { id: crypto.randomUUID(), number: `ML-${nextNumber}`, workshopId: workshop.id, ...newOrder, registrationPhoto, status: "Várakozik", date: new Date().toLocaleString("hu-HU", { dateStyle: "short", timeStyle: "short" }), elapsedSeconds: 0, manualMinutes: 0, startedAt: null, isPaused: false, hourlyRate: null, laborCost: null };
+      const order: WorkOrder = { id: crypto.randomUUID(), number: `ML-${nextNumber}`, workshopId: workshop.id, ...newOrder, travelKilometers, travelMinutes, registrationPhoto, status: "Várakozik", date: new Date().toLocaleString("hu-HU", { dateStyle: "short", timeStyle: "short" }), elapsedSeconds: 0, manualMinutes: 0, startedAt: null, isPaused: false, hourlyRate: null, laborCost: null };
       await saveRows([order, ...orders]);
     }
     setSaving(false); setModal(false); resetForm();
@@ -178,5 +181,7 @@ export default function Index() {
 }
 
 const inputClass = "mt-1.5 w-full rounded-xl border border-[#e6e8e2] bg-[#fbfbf9] px-3.5 py-3 text-[12px] text-[#283632] outline-none transition placeholder:text-[#a6ada8] focus:border-[#0f766e] focus:ring-2 focus:ring-[#0f766e]/10";
-function Field({ label, children }: { label: string; children: React.ReactNode }) { return <label className="block text-[11px] font-semibold text-[#58625e]">{label}{children}</label>; }
+let travelKilometersDraft = 0;
+let travelMinutesDraft = 0;
+function Field({ label, children }: { label: string; children: React.ReactNode }) { if (label === "Hiba / elvégzendő munka") return <div><label className="block text-[11px] font-semibold text-[#58625e]">{label}{children}</label><div className="mt-3 grid grid-cols-2 gap-3"><label className="text-[11px] font-semibold text-[#58625e]">Megtett út (km)<input name="travelKilometers" type="number" min="0" step="0.1" defaultValue={travelKilometersDraft} className={inputClass}/></label><label className="text-[11px] font-semibold text-[#58625e]">Utazási idő (perc)<input name="travelMinutes" type="number" min="0" step="1" defaultValue={travelMinutesDraft} className={inputClass}/></label></div></div>; return <label className="block text-[11px] font-semibold text-[#58625e]">{label}{children}</label>; }
 function Stat({ icon, label, value, color, note }: { icon: React.ReactNode; label: string; value: number; color: string; note: string }) { const shades: Record<string, string> = { teal: "bg-[#e6f3ef] text-[#0f766e]", amber: "bg-[#fff1dc] text-[#b77b2d]", blue: "bg-[#e9edf4] text-[#62738d]" }; return <div className="rounded-[18px] border border-[#e9e9e3] bg-white p-4 md:p-5"><div className="flex items-center justify-between"><span className="text-[11px] font-semibold text-[#7b8580]">{label}</span><span className={`flex h-8 w-8 items-center justify-center rounded-xl ${shades[color]}`}>{icon}</span></div><div className="mt-3 flex items-end justify-between"><span className="text-[27px] font-bold leading-none tracking-[-1px]">{value}</span><span className="hidden text-[10px] text-[#9aa19e] sm:block">{note}</span></div></div>; }
