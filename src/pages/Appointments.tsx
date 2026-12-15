@@ -52,7 +52,7 @@ export default function Appointments() {
   const convertToWorkOrder = async (appointment: Appointment) => {
     const customer = customers.find((item) => item.id === appointment.customer_id); if ((!customer && !appointment.guest_name) || !workshopId) return;
     setBusyId(appointment.id); setError("");
-    const { data: existing, error: existingError } = await supabase.from("work_orders").select("number").eq("workshop_id", workshopId);
+    const { data: existing, error: existingError } = await supabase.from("work_orders_team").select("number").eq("workshop_id", workshopId);
     if (existingError) { setError(getAuthErrorMessage(existingError)); setBusyId(""); return; }
     const nextNumber = Math.max(2042, ...(existing || []).map((row) => Number(String(row.number).replace(/^ML-/, "")) || 0)) + 1;
     const vehicle = customer?.vehicles.find((item) => item.id === appointment.vehicle_id);

@@ -14,7 +14,8 @@ const categories = ["Autószerviz", "Munkagépszerviz", "Műanyag javítás"];
 const defaultRates: Record<string, number> = { "Autószerviz": 14000, "Munkagépszerviz": 22000, "Műanyag javítás": 10000 };
 const statusStyles: Record<WorkOrder["status"], string> = { Folyamatban: "bg-[#e2f2ef] text-[#13766d]", Várakozik: "bg-[#fff1dc] text-[#a66512]", Elkészült: "bg-[#e9edf3] text-[#58677c]" };
 const formatDuration = (seconds: number) => `${Math.floor(seconds / 3600).toString().padStart(2, "0")}:${Math.floor((seconds % 3600) / 60).toString().padStart(2, "0")}:${(seconds % 60).toString().padStart(2, "0")}`;
-const currency = (value: number) => `${Math.round(value).toLocaleString("hu-HU")} Ft`;
+let canShowMoney = false;
+const currency = (value: number) => canShowMoney ? `${Math.round(value).toLocaleString("hu-HU")} Ft` : "••••";
 const fromRow = (row: any): WorkOrder => ({ id: row.id, number: row.number, workshopId: row.workshop_id, customer: row.customer, asset: row.asset, category: row.category, issue: row.issue, status: row.status, date: row.date, technician: row.technician, plate: row.plate || "", makeModel: row.make_model || "", vin: row.vin || "", year: row.year || "", registrationPhoto: row.registration_photo || "", elapsedSeconds: row.elapsed_seconds || 0, manualMinutes: row.manual_minutes || 0, startedAt: row.started_at ? new Date(row.started_at).getTime() : null, isPaused: row.is_paused || false, hourlyRate: row.hourly_rate ? Number(row.hourly_rate) : null, laborCost: row.labor_cost === null ? null : Number(row.labor_cost) });
 
 export default function Index() {
@@ -41,9 +42,10 @@ export default function Index() {
   const [registrationPhoto, setRegistrationPhoto] = useState("");
   const [scanning, setScanning] = useState(false);
   const rates = serviceRates;
+  canShowMoney = workshop?.role === "owner";
 
-  const loadOrders = useCallback(async (workshopId: string) => {
-    const { data, error } = await supabase.from("work_orders").select("*").eq("workshop_id", workshopId).order("created_at", { ascending: false });
+  const loadOrders = useCallback(async (workshopId: string, isOwner = false) => {
+    const { data, error } = await supabase.from(isOwner ? "work_orders" : "work_orders_team").select("*").eq("workshop_id", workshopId).order("created_at", { ascending: false });
     if (error) { setLoadError(getAuthErrorMessage(error)); return; }
     setOrders((data || []).map(fromRow)); setLoadError("");
   }, []);
@@ -67,9 +69,9 @@ export default function Index() {
       if (!active) return;
       setWorkshop({ ...workshopData, role: membership.role }); setSetupRequired(false);
       const [{ data: rows, error: rowsError }, { data: customerRows, error: customersError }, { data: rateRows, error: ratesError }] = await Promise.all([
-        supabase.from("work_orders").select("*").eq("workshop_id", membership.workshop_id).order("created_at", { ascending: false }),
+        supabase.from(membership.role === "owner" ? "work_orders" : "work_orders_team").select("*").eq("workshop_id", membership.workshop_id).order("created_at", { ascending: false }),
         supabase.from("customers").select("id, name, company_name, vehicles(id, plate, make_model, vin, year)").eq("workshop_id", membership.workshop_id).order("name"),
-        supabase.from("workshop_service_rates").select("category, hourly_rate").eq("workshop_id", membership.workshop_id),
+        membership.role === "owner" ? supabase.from("workshop_service_rates").select("category, hourly_rate").eq("workshop_id", membership.workshop_id) : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
       if (rowsError) setLoadError(getAuthErrorMessage(rowsError)); else setOrders((rows || []).map(fromRow));
@@ -83,16 +85,16 @@ export default function Index() {
 
   useEffect(() => {
     if (!workshop?.id) return;
-    const channel = supabase.channel(`work-orders-${workshop.id}`).on("postgres_changes", { event: "*", schema: "public", table: "work_orders", filter: `workshop_id=eq.${workshop.id}` }, () => { void loadOrders(workshop.id); }).subscribe();
+    const channel = supabase.channel(`work-orders-${workshop.id}`).on("postgres_changes", { event: "*", schema: "public", table: "work_orders", filter: `workshop_id=eq.${workshop.id}` }, () => { void loadOrders(workshop.id, workshop.role === "owner"); }).subscribe();
     return () => { void supabase.removeChannel(channel); };
-  }, [workshop?.id, loadOrders]);
+}, [workshop?.id, workshop?.role, loadOrders]);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
 
   const saveRows = async (rows: WorkOrder[]) => {
     setOrders(rows);
     const values = rows.map((order) => ({ id: order.id, workshop_id: order.workshopId, number: order.number, customer: order.customer, asset: order.asset, category: order.category, issue: order.issue, status: order.status, date: order.date, technician: order.technician, plate: order.plate || null, make_model: order.makeModel || null, vin: order.vin || null, year: order.year || null, registration_photo: order.registrationPhoto || null, elapsed_seconds: order.elapsedSeconds, manual_minutes: order.manualMinutes || 0, started_at: order.startedAt ? new Date(order.startedAt).toISOString() : null, is_paused: order.isPaused, hourly_rate: order.hourlyRate, labor_cost: order.laborCost }));
     const { error } = await supabase.from("work_orders").upsert(values, { onConflict: "id" });
-    if (error) { setLoadError(getAuthErrorMessage(error)); if (workshop) void loadOrders(workshop.id); }
+    if (error) { setLoadError(getAuthErrorMessage(error)); if (workshop) void loadOrders(workshop.id, workshop.role === "owner"); }
   };
   const elapsedFor = (order: WorkOrder) => order.elapsedSeconds + (order.startedAt ? Math.max(0, Math.floor((now - order.startedAt) / 1000)) : 0) + (order.manualMinutes || 0) * 60;
   const count = (status: WorkOrder["status"]) => orders.filter((order) => order.status === status).length;
