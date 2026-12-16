@@ -32,7 +32,7 @@ export default function WorkOrderAssets() {
     if (memberError) { setError(getAuthErrorMessage(memberError)); return; }
     if (!membership) return;
     setWorkshopId(membership.workshop_id);
-    const { data, error: orderError } = await supabase.from("work_orders").select("id, number, customer, asset, workshop_id").eq("workshop_id", membership.workshop_id).order("created_at", { ascending: false });
+    const { data, error: orderError } = await supabase.from("work_orders_team").select("id, number, customer, asset, workshop_id").eq("workshop_id", membership.workshop_id).order("created_at", { ascending: false });
     if (orderError) { setError(getAuthErrorMessage(orderError)); return; }
     setOrders(data || []); if (!orderId && data?.length) setOrderId(data[0].id);
   }, [session?.user.id, orderId]);
