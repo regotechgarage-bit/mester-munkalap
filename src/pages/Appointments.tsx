@@ -52,12 +52,11 @@ export default function Appointments() {
   const convertToWorkOrder = async (appointment: Appointment) => {
     const customer = customers.find((item) => item.id === appointment.customer_id); if ((!customer && !appointment.guest_name) || !workshopId) return;
     setBusyId(appointment.id); setError("");
-    const { data: existing, error: existingError } = await supabase.from("work_orders_team").select("number").eq("workshop_id", workshopId);
-    if (existingError) { setError(getAuthErrorMessage(existingError)); setBusyId(""); return; }
-    const nextNumber = Math.max(2042, ...(existing || []).map((row) => Number(String(row.number).replace(/^ML-/, "")) || 0)) + 1;
+    const { data: number, error: numberError } = await supabase.rpc("next_work_order_number", { p_workshop_id: workshopId });
+    if (numberError || !number) { setError(numberError ? getAuthErrorMessage(numberError) : "Nem sikerült munkalapszámot kérni."); setBusyId(""); return; }
     const vehicle = customer?.vehicles.find((item) => item.id === appointment.vehicle_id);
     const asset = vehicle ? [vehicle.make_model, vehicle.plate].filter(Boolean).join(" · ") || "Jármű" : appointment.guest_vehicle || "Jármű / berendezés";
-    const { data: order, error: insertError } = await supabase.from("work_orders").insert({ workshop_id: workshopId, number: `ML-${nextNumber}`, customer: customer?.company_name || customer?.name || appointment.guest_name, asset, category: "Autószerviz", issue: appointment.note || "Tervezett szervizmunka", status: "Várakozik", date: new Date(appointment.scheduled_at).toLocaleString("hu-HU", { dateStyle: "short", timeStyle: "short" }), technician: profileName || "Technikus", plate: vehicle?.plate || null, make_model: vehicle?.make_model || appointment.guest_vehicle || null, vin: vehicle?.vin || null, year: vehicle?.year || null }).select("id").single();
+    const { data: order, error: insertError } = await supabase.from("work_orders").insert({ workshop_id: workshopId, number, customer: customer?.company_name || customer?.name || appointment.guest_name, asset, category: "Autószerviz", issue: appointment.note || "Tervezett szervizmunka", status: "Várakozik", date: new Date(appointment.scheduled_at).toLocaleString("hu-HU", { dateStyle: "short", timeStyle: "short" }), technician: profileName || "Technikus", plate: vehicle?.plate || null, make_model: vehicle?.make_model || appointment.guest_vehicle || null, vin: vehicle?.vin || null, year: vehicle?.year || null }).select("id").single();
     if (insertError) { setError(getAuthErrorMessage(insertError)); setBusyId(""); return; }
     const { error: updateError } = await supabase.from("appointments").update({ status: "converted", work_order_id: order.id }).eq("id", appointment.id); setBusyId(""); if (updateError) { setError(getAuthErrorMessage(updateError)); return; } await load();
   };

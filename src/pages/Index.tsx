@@ -135,8 +135,9 @@ export default function Index() {
       const current = orders.find((order) => order.id === editingId); if (!current) return;
       await saveRows(orders.map((order) => order.id === editingId ? { ...order, ...newOrder, travelKilometers, travelMinutes, registrationPhoto } : order));
     } else {
-      const nextNumber = Math.max(2042, ...orders.map((order) => Number(order.number.replace(/^ML-/, "")) || 0)) + 1;
-      const order: WorkOrder = { id: crypto.randomUUID(), number: `ML-${nextNumber}`, workshopId: workshop.id, ...newOrder, travelKilometers, travelMinutes, registrationPhoto, status: "Várakozik", date: new Date().toLocaleString("hu-HU", { dateStyle: "short", timeStyle: "short" }), elapsedSeconds: 0, manualMinutes: 0, startedAt: null, isPaused: false, hourlyRate: null, laborCost: null };
+      const { data: number, error: numberError } = await supabase.rpc("next_work_order_number", { p_workshop_id: workshop.id });
+      if (numberError || !number) { setLoadError(numberError ? getAuthErrorMessage(numberError) : "Nem sikerült munkalapszámot kérni."); setSaving(false); return; }
+      const order: WorkOrder = { id: crypto.randomUUID(), number, workshopId: workshop.id, ...newOrder, travelKilometers, travelMinutes, registrationPhoto, status: "Várakozik", date: new Date().toLocaleString("hu-HU", { dateStyle: "short", timeStyle: "short" }), elapsedSeconds: 0, manualMinutes: 0, startedAt: null, isPaused: false, hourlyRate: null, laborCost: null };
       await saveRows([order, ...orders]);
     }
     setSaving(false); setModal(false); resetForm();
