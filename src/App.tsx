@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { SessionContextProvider, useSessionContext } from "@/components/SessionContextProvider";
+import WorkshopResourceLinks from "@/components/WorkshopResourceLinks";
 import { supabase } from "@/integrations/supabase/client";
 import Index from "./pages/Index";
 import Customers from "./pages/Customers";
@@ -60,7 +61,7 @@ function PublicLogin() {
   return <Login />;
 }
 const App = () => (
-  <QueryClientProvider client={queryClient}><TooltipProvider><Toaster/><Sonner/><BrowserRouter><SessionContextProvider><Routes>
+  <QueryClientProvider client={queryClient}><TooltipProvider><Toaster/><Sonner/><BrowserRouter><SessionContextProvider><WorkshopResourceLinks/><Routes>
     <Route path="/login" element={<PublicLogin/>}/><Route path="/auth/callback" element={<AuthCallback/>}/><Route path="/reset-password" element={<RecoveryPage/>}/>
     <Route path="/" element={<ProtectedApp><Index/></ProtectedApp>}/><Route path="/customers" element={<ProtectedApp><Customers/></ProtectedApp>}/><Route path="/vehicles" element={<ProtectedApp><Vehicles/></ProtectedApp>}/><Route path="/appointments" element={<ProtectedApp><Appointments/></ProtectedApp>}/><Route path="/inspection-reminders" element={<ProtectedApp><InspectionReminders/></ProtectedApp>}/>
     <Route path="/work-order-assets" element={<ProtectedApp><WorkOrderAssets/></ProtectedApp>}/><Route path="/inventory" element={<ProtectedApp><Inventory/></ProtectedApp>}/><Route path="/completed-work-orders" element={<ProtectedApp><OwnerOnly><CompletedWorkOrders/></OwnerOnly></ProtectedApp>}/><Route path="/work-orders/:id/pdf" element={<ProtectedApp><OwnerOnly><WorkOrderPdf/></OwnerOnly></ProtectedApp>}/><Route path="/service-rates" element={<ProtectedApp><OwnerOnly><ServiceRates/></OwnerOnly></ProtectedApp>}/><Route path="/manual-work-time" element={<ProtectedApp><OwnerOnly><ManualWorkTime/></OwnerOnly></ProtectedApp>}/>
