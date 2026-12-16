@@ -9,7 +9,6 @@ import { getAuthErrorMessage } from "@/lib/auth-error";
 
 type WorkOrder = { id: string; number: string; workshopId: string; customer: string; asset: string; category: string; issue: string; status: "Folyamatban" | "Várakozik" | "Elkészült"; date: string; technician: string; plate: string; makeModel: string; vin: string; year: string; registrationPhoto: string; elapsedSeconds: number; manualMinutes: number; travelKilometers: number; travelMinutes: number; startedAt: number | null; isPaused: boolean; hourlyRate: number | null; laborCost: number | null };
 type Profile = { full_name: string; job_title: string };
-type SavedCustomer = { id: string; name: string; company_name: string | null; vehicles: { id: string; plate: string | null; make_model: string | null; vin: string | null; year: string | null }[] };
 const categories = ["Autószerviz", "Munkagépszerviz", "Műanyag javítás"];
 const defaultRates: Record<string, number> = { "Autószerviz": 14000, "Munkagépszerviz": 22000, "Műanyag javítás": 10000 };
 const statusStyles: Record<WorkOrder["status"], string> = { Folyamatban: "bg-[#e2f2ef] text-[#13766d]", Várakozik: "bg-[#fff1dc] text-[#a66512]", Elkészült: "bg-[#e9edf3] text-[#58677c]" };
@@ -23,7 +22,6 @@ export default function Index() {
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [profile, setProfile] = useState<Profile>({ full_name: "", job_title: "Technikus" });
   const [workshop, setWorkshop] = useState<{ id: string; name: string; role: string } | null>(null);
-  const [savedCustomers, setSavedCustomers] = useState<SavedCustomer[]>([]);
   const [serviceRates, setServiceRates] = useState(defaultRates);
   const [setupRequired, setSetupRequired] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
@@ -70,14 +68,12 @@ export default function Index() {
       if (workshopError) { setLoadError(getAuthErrorMessage(workshopError)); setLoadingData(false); return; }
       if (!active) return;
       setWorkshop({ ...workshopData, role: membership.role }); setSetupRequired(false);
-      const [{ data: rows, error: rowsError }, { data: customerRows, error: customersError }, { data: rateRows, error: ratesError }] = await Promise.all([
+      const [{ data: rows, error: rowsError }, { data: rateRows, error: ratesError }] = await Promise.all([
         supabase.from(membership.role === "owner" ? "work_orders" : "work_orders_team").select("*").eq("workshop_id", membership.workshop_id).order("created_at", { ascending: false }),
-        supabase.from("customers").select("id, name, company_name, vehicles(id, plate, make_model, vin, year)").eq("workshop_id", membership.workshop_id).order("name"),
         membership.role === "owner" ? supabase.from("workshop_service_rates").select("category, hourly_rate").eq("workshop_id", membership.workshop_id) : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
       if (rowsError) setLoadError(getAuthErrorMessage(rowsError)); else setOrders((rows || []).map(fromRow));
-      if (customersError) setLoadError(getAuthErrorMessage(customersError)); else setSavedCustomers((customerRows || []) as SavedCustomer[]);
       if (ratesError) setLoadError(getAuthErrorMessage(ratesError)); else { const configured = { ...defaultRates }; (rateRows || []).forEach((row) => { configured[row.category] = Number(row.hourly_rate); }); setServiceRates(configured); }
       setLoadingData(false);
     };
@@ -116,7 +112,7 @@ export default function Index() {
     } catch { setMessage("A felismerés nem sikerült; írd be az adatokat kézzel."); } finally { setScanning(false); }
   };
 
-  const resetForm = () => { const options = savedCustomers.map((customer, index) => `${index + 1}. ${customer.company_name ? `${customer.company_name} — ` : ""}${customer.name}`).join("\n"); const choice = savedCustomers.length ? window.prompt(`Válassz mentett ügyfelet a sorszám megadásával, vagy hagyd üresen kézi megadáshoz:\n${options}`) : null; const customer = choice ? savedCustomers[Number(choice) - 1] : undefined; const vehicleChoice = customer?.vehicles.length ? window.prompt(`Válassz járművet a sorszámával:\n${customer.vehicles.map((v, index) => `${index + 1}. ${v.plate || "Rendszám nélkül"} ${v.make_model || ""}`).join("\n")}`) : null; const selectedVehicle = vehicleChoice && customer ? customer.vehicles[Number(vehicleChoice) - 1] : undefined; travelKilometersDraft = 0; travelMinutesDraft = 0; setNewOrder({ customer: customer?.company_name || customer?.name || "", asset: selectedVehicle ? [selectedVehicle.make_model, selectedVehicle.plate].filter(Boolean).join(" · ") : "", category: categories[0], issue: "", technician: profile.full_name || "", plate: selectedVehicle?.plate || "", makeModel: selectedVehicle?.make_model || "", vin: selectedVehicle?.vin || "", year: selectedVehicle?.year || "", travelKilometers: "0", travelMinutes: "0" }); setRegistrationPhoto(""); setMessage(""); setEditingId(null); };
+  const resetForm = () => { travelKilometersDraft = 0; travelMinutesDraft = 0; setNewOrder({ customer: "", asset: "", category: categories[0], issue: "", technician: profile.full_name || "", plate: "", makeModel: "", vin: "", year: "", travelKilometers: "0", travelMinutes: "0" }); setRegistrationPhoto(""); setMessage(""); setEditingId(null); };
   const openEdit = (order: WorkOrder) => { travelKilometersDraft = order.travelKilometers; travelMinutesDraft = order.travelMinutes; setEditingId(order.id); setNewOrder({ customer: order.customer, asset: order.asset, category: order.category, issue: order.issue, technician: order.technician, plate: order.plate, makeModel: order.makeModel, vin: order.vin, year: order.year, travelKilometers: String(order.travelKilometers), travelMinutes: String(order.travelMinutes) }); setRegistrationPhoto(order.registrationPhoto); setMessage(""); setModal(true); };
   const submitOrder = async (event: React.FormEvent) => {
     event.preventDefault(); if (!workshop) return; setSaving(true); setMessage("");
