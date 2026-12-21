@@ -20,6 +20,7 @@ import Inventory from "./pages/Inventory";
 import InspectionReminders from "./pages/InspectionReminders";
 import Vehicles from "./pages/Vehicles";
 import DailyTasks from "./pages/DailyTasks";
+import PairPartsExtension from "./pages/PairPartsExtension";
 import Login from "./pages/Login";
 import AuthCallback from "./pages/AuthCallback";
 import ResetPassword from "./pages/ResetPassword";
@@ -65,7 +66,7 @@ function PublicLogin() {
 const App = () => (
   <QueryClientProvider client={queryClient}><TooltipProvider><Toaster/><Sonner/><BrowserRouter><SessionContextProvider><WorkshopResourceLinks/><Routes>
     <Route path="/login" element={<PublicLogin/>}/><Route path="/auth/callback" element={<AuthCallback/>}/><Route path="/reset-password" element={<RecoveryPage/>}/>
-    <Route path="/" element={<ProtectedApp><Index/></ProtectedApp>}/><Route path="/design-preview" element={<ProtectedApp><DesignPreview/></ProtectedApp>}/><Route path="/customers" element={<ProtectedApp><Customers/></ProtectedApp>}/><Route path="/vehicles" element={<ProtectedApp><Vehicles/></ProtectedApp>}/><Route path="/appointments" element={<ProtectedApp><Appointments/></ProtectedApp>}/><Route path="/daily-tasks" element={<ProtectedApp><DailyTasks/></ProtectedApp>}/><Route path="/inspection-reminders" element={<ProtectedApp><InspectionReminders/></ProtectedApp>}/>
+    <Route path="/" element={<ProtectedApp><Index/></ProtectedApp>}/><Route path="/design-preview" element={<ProtectedApp><DesignPreview/></ProtectedApp>}/><Route path="/customers" element={<ProtectedApp><Customers/></ProtectedApp>}/><Route path="/vehicles" element={<ProtectedApp><Vehicles/></ProtectedApp>}/><Route path="/appointments" element={<ProtectedApp><Appointments/></ProtectedApp>}/><Route path="/daily-tasks" element={<ProtectedApp><DailyTasks/></ProtectedApp>}/><Route path="/parts-extension" element={<ProtectedApp><PairPartsExtension/></ProtectedApp>}/><Route path="/inspection-reminders" element={<ProtectedApp><InspectionReminders/></ProtectedApp>}/>
     <Route path="/work-order-assets" element={<ProtectedApp><WorkOrderAssets/></ProtectedApp>}/><Route path="/inventory" element={<ProtectedApp><Inventory/></ProtectedApp>}/><Route path="/completed-work-orders" element={<ProtectedApp><OwnerOnly><CompletedWorkOrders/></OwnerOnly></ProtectedApp>}/><Route path="/work-orders/:id/pdf" element={<ProtectedApp><OwnerOnly><WorkOrderPdf/></OwnerOnly></ProtectedApp>}/><Route path="/service-rates" element={<ProtectedApp><OwnerOnly><ServiceRates/></OwnerOnly></ProtectedApp>}/><Route path="/manual-work-time" element={<ProtectedApp><OwnerOnly><ManualWorkTime/></OwnerOnly></ProtectedApp>}/>
     <Route path="*" element={<NotFound/>}/>
   </Routes></SessionContextProvider></BrowserRouter></TooltipProvider></QueryClientProvider>
