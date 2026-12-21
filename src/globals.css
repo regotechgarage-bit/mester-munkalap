@@ -4,53 +4,78 @@
 
 @layer base {
   :root {
-    --background: 220 25% 9%;
-    --foreground: 210 25% 94%;
-    --card: 218 22% 13%;
-    --card-foreground: 210 25% 94%;
-    --popover: 218 22% 13%;
-    --popover-foreground: 210 25% 94%;
-    --primary: 214 82% 48%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 216 18% 19%;
-    --secondary-foreground: 210 25% 94%;
-    --muted: 216 18% 19%;
-    --muted-foreground: 213 12% 66%;
-    --accent: 216 18% 19%;
-    --accent-foreground: 210 25% 94%;
-    --destructive: 0 62.8% 50%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 216 18% 23%;
-    --input: 216 18% 23%;
-    --ring: 214 82% 55%;
-    --radius: 0.9rem;
-    --sidebar-background: 218 22% 11%;
-    --sidebar-foreground: 210 25% 94%;
-    --sidebar-primary: 214 82% 48%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 216 18% 19%;
-    --sidebar-accent-foreground: 210 25% 94%;
-    --sidebar-border: 216 18% 23%;
-    --sidebar-ring: 214 82% 55%;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+
+    --primary: 222.2 47.4% 11.2%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+
+    --accent: 210 40% 96.1%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 222.2 84% 4.9%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 0 0% 98%;
+    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary-foreground: 0 0% 98%;
+    --sidebar-accent: 240 4.8% 95.9%;
+    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-border: 220 13% 91%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
   }
 
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
   * { @apply border-border; }
   body { @apply bg-background text-foreground; }
 }
-
-/* Toggleable motorsport skin: removing .motorsport restores the original light UI. */
-#root { min-height: 100vh; width: 100%; margin: 0; padding: 0; }
-body.motorsport { background: #111820; color: #eef3f8; }
-body.motorsport [class*="bg-[#f7f7f4]"], body.motorsport [class*="bg-[#f1f3ef]"], body.motorsport [class*="bg-[#fbfbf9]"], body.motorsport [class*="bg-[#f5f6f3]"], body.motorsport [class*="bg-[#f5f7f4]"], body.motorsport [class*="bg-[#f2f2ed]"] { background-color: #111820 !important; }
-body.motorsport [class*="bg-white"] { background-color: #171f28 !important; }
-body.motorsport [class*="bg-[#e8f3f0]"], body.motorsport [class*="bg-[#e6f3ef]"], body.motorsport [class*="bg-[#dbe9e4]"] { background-color: rgb(23 105 210 / 16%) !important; }
-body.motorsport [class*="text-[#202b2a]"], body.motorsport [class*="text-[#263431]"], body.motorsport [class*="text-[#283632]"], body.motorsport [class*="text-[#3b4945]"], body.motorsport [class*="text-[#43504b]"], body.motorsport [class*="text-[#58625e]"] { color: #eef3f8 !important; }
-body.motorsport [class*="text-[#0f766e]"] { color: #80b5ff !important; }
-body.motorsport [class*="text-[#68716e]"], body.motorsport [class*="text-[#78817e]"], body.motorsport [class*="text-[#7c8581]"], body.motorsport [class*="text-[#89928f]"], body.motorsport [class*="text-[#929a96]"], body.motorsport [class*="text-[#979f9c]"], body.motorsport [class*="text-[#9aa19e]"] { color: #91a0ae !important; }
-body.motorsport [class*="border-[#e9e9e3]"], body.motorsport [class*="border-[#e6e8e2]"], body.motorsport [class*="border-[#efefeb]"], body.motorsport [class*="border-[#f0f0ec]"], body.motorsport [class*="border-[#ededE8]"] { border-color: rgb(255 255 255 / 9%) !important; }
-body.motorsport [class*="bg-[#0f766e]"] { background-color: #1769d2 !important; }
-body.motorsport [class*="hover:bg-[#0b625c]"]:hover { background-color: #0e56b3 !important; }
-body.motorsport [class*="focus:border-[#0f766e]"]:focus { border-color: #438eef !important; }
-body.motorsport input, body.motorsport select, body.motorsport textarea { color-scheme: dark; }
-body.motorsport { --background: 220 25% 9%; --foreground: 210 25% 94%; --card: 218 22% 13%; --card-foreground: 210 25% 94%; --popover: 218 22% 13%; --popover-foreground: 210 25% 94%; --primary: 214 82% 48%; --primary-foreground: 0 0% 100%; --secondary: 216 18% 19%; --secondary-foreground: 210 25% 94%; --muted: 216 18% 19%; --muted-foreground: 213 12% 66%; --accent: 216 18% 19%; --accent-foreground: 210 25% 94%; --border: 216 18% 23%; --input: 216 18% 23%; --ring: 214 82% 55%; }
-@media (prefers-reduced-motion: no-preference) { button, a { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; } }
