@@ -36,7 +36,8 @@ export default function WorkOrderSummary() {
       setSummary({ number: order.number, seconds, startedAt: order.started_at, manualMinutes: Number(order.manual_minutes || 0), partCount: partRows.length, partsTotal, laborTotal, owner });
     };
     void load();
-    return () => { active = false; };
+    const refresh = window.setInterval(() => { void load(); }, 5000);
+    return () => { active = false; window.clearInterval(refresh); };
   }, [session?.user.id, orderId]);
   if (!summary) return null;
   const liveSeconds = summary.seconds + (summary.startedAt ? Math.max(0, Math.floor((now - new Date(summary.startedAt).getTime()) / 1000)) : 0);
