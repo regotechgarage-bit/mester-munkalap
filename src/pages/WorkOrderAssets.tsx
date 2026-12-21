@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Camera, CarFront, ImagePlus, PackagePlus, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useSessionContext } from "@/components/SessionContextProvider";
@@ -14,9 +14,10 @@ const sellUnitPrice = (part: Part) => Number(part.unit_price) * (1 + Number(part
 
 export default function WorkOrderAssets() {
   const { session } = useSessionContext();
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState<Order[]>([]);
   const [workshopId, setWorkshopId] = useState("");
-  const [orderId, setOrderId] = useState("");
+  const [orderId, setOrderId] = useState(() => searchParams.get("workOrder") || "");
   const [parts, setParts] = useState<Part[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [inventory, setInventory] = useState<InventoryItem[]>([]);

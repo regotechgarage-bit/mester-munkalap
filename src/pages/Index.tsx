@@ -87,6 +87,7 @@ export default function Index() {
     return () => { void supabase.removeChannel(channel); };
 }, [workshop?.id, workshop?.role, loadOrders]);
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);
+  useEffect(() => { if (editingId) window.dispatchEvent(new CustomEvent("work-order-selected", { detail: editingId })); }, [editingId]);
 
   const saveRows = async (rows: WorkOrder[]) => {
     setOrders(rows);
