@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { recognize } from "tesseract.js";
 import { Activity, ArrowDownUp, Bell, CalendarClock, CarFront, Check, ChevronDown, ClipboardList, Clock3, Copy, HardHat, Layers3, LogOut, Menu, PackagePlus, Pause, Pencil, Play, Plus, Search, Settings2, SlidersHorizontal, Sparkles, UsersRound, Wrench, X, CircleStop, Trash2 } from "lucide-react";
 import { useSessionContext } from "@/components/SessionContextProvider";
@@ -19,6 +19,7 @@ const fromRow = (row: any): WorkOrder => ({ id: row.id, number: row.number, work
 
 export default function Index() {
   const { session } = useSessionContext();
+  const navigate = useNavigate();
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [profile, setProfile] = useState<Profile>({ full_name: "", job_title: "Technikus" });
   const [workshop, setWorkshop] = useState<{ id: string; name: string; role: string } | null>(null);
