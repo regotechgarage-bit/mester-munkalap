@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Moon, Sun } from "lucide-react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -25,6 +26,15 @@ import ResetPassword from "./pages/ResetPassword";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
+const THEME_STORAGE_KEY = "regotech-visual-theme";
+function ThemeControl() {
+  const [motorsport, setMotorsport] = useState(() => localStorage.getItem(THEME_STORAGE_KEY) !== "light");
+  useEffect(() => {
+    document.body.classList.toggle("motorsport", motorsport);
+    localStorage.setItem(THEME_STORAGE_KEY, motorsport ? "motorsport" : "light");
+  }, [motorsport]);
+  return <button type="button" onClick={() => setMotorsport((current) => !current)} aria-label={motorsport ? "Eredeti világos felület visszaállítása" : "Motorsport felület bekapcsolása"} title={motorsport ? "Eredeti világos felület" : "Motorsport felület"} className="fixed bottom-4 right-4 z-[60] grid h-11 w-11 place-items-center rounded-full border border-white/10 bg-[#1769d2] text-white shadow-lg transition hover:scale-105"><span className="sr-only">{motorsport ? "Eredeti világos felület visszaállítása" : "Motorsport felület bekapcsolása"}</span>{motorsport ? <Sun size={18}/> : <Moon size={18}/>}</button>;
+}
 function ProtectedApp({ children }: { children: React.ReactNode }) {
   const { session, loading, recoveryRequired } = useSessionContext();
   if (loading) return <main className="min-h-screen grid place-items-center bg-[#f7f7f4] text-sm text-[#52615b]">Betöltés…</main>;
@@ -62,7 +72,7 @@ function PublicLogin() {
   return <Login />;
 }
 const App = () => (
-  <QueryClientProvider client={queryClient}><TooltipProvider><Toaster/><Sonner/><BrowserRouter><SessionContextProvider><WorkshopResourceLinks/><Routes>
+  <QueryClientProvider client={queryClient}><TooltipProvider><Toaster/><Sonner/><BrowserRouter><SessionContextProvider><ThemeControl/><WorkshopResourceLinks/><Routes>
     <Route path="/login" element={<PublicLogin/>}/><Route path="/auth/callback" element={<AuthCallback/>}/><Route path="/reset-password" element={<RecoveryPage/>}/>
     <Route path="/" element={<ProtectedApp><Index/></ProtectedApp>}/><Route path="/design-preview" element={<ProtectedApp><DesignPreview/></ProtectedApp>}/><Route path="/customers" element={<ProtectedApp><Customers/></ProtectedApp>}/><Route path="/vehicles" element={<ProtectedApp><Vehicles/></ProtectedApp>}/><Route path="/appointments" element={<ProtectedApp><Appointments/></ProtectedApp>}/><Route path="/inspection-reminders" element={<ProtectedApp><InspectionReminders/></ProtectedApp>}/>
     <Route path="/work-order-assets" element={<ProtectedApp><WorkOrderAssets/></ProtectedApp>}/><Route path="/inventory" element={<ProtectedApp><Inventory/></ProtectedApp>}/><Route path="/completed-work-orders" element={<ProtectedApp><OwnerOnly><CompletedWorkOrders/></OwnerOnly></ProtectedApp>}/><Route path="/work-orders/:id/pdf" element={<ProtectedApp><OwnerOnly><WorkOrderPdf/></OwnerOnly></ProtectedApp>}/><Route path="/service-rates" element={<ProtectedApp><OwnerOnly><ServiceRates/></OwnerOnly></ProtectedApp>}/><Route path="/manual-work-time" element={<ProtectedApp><OwnerOnly><ManualWorkTime/></OwnerOnly></ProtectedApp>}/>

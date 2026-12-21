@@ -38,22 +38,19 @@
   body { @apply bg-background text-foreground; }
 }
 
-/* Shared dark-blue motorsport skin. Keep this layer centralized so the visual change
-   can be reverted without touching page behavior or data workflows. */
+/* Toggleable motorsport skin: removing .motorsport restores the original light UI. */
 #root { min-height: 100vh; width: 100%; margin: 0; padding: 0; }
-body { background: #111820; color: #eef3f8; }
-[class*="bg-[#f7f7f4]"], [class*="bg-[#f1f3ef]"], [class*="bg-[#fbfbf9]"], [class*="bg-[#f5f6f3]"], [class*="bg-[#f5f7f4]"], [class*="bg-[#f2f2ed]"] { background-color: #111820 !important; }
-[class*="bg-white"] { background-color: #171f28 !important; }
-[class*="bg-[#e8f3f0]"], [class*="bg-[#e6f3ef]"], [class*="bg-[#dbe9e4]"] { background-color: rgb(23 105 210 / 16%) !important; }
-[class*="text-[#202b2a]"], [class*="text-[#263431]"], [class*="text-[#283632]"], [class*="text-[#3b4945]"], [class*="text-[#43504b]"], [class*="text-[#58625e]"] { color: #eef3f8 !important; }
-[class*="text-[#0f766e]"] { color: #80b5ff !important; }
-[class*="text-[#68716e]"], [class*="text-[#78817e]"], [class*="text-[#7c8581]"], [class*="text-[#89928f]"], [class*="text-[#929a96]"], [class*="text-[#979f9c]"], [class*="text-[#9aa19e]"] { color: #91a0ae !important; }
-[class*="border-[#e9e9e3]"], [class*="border-[#e6e8e2]"], [class*="border-[#efefeb]"], [class*="border-[#f0f0ec]"], [class*="border-[#ededE8]"] { border-color: rgb(255 255 255 / 9%) !important; }
-[class*="bg-[#0f766e]"] { background-color: #1769d2 !important; }
-[class*="hover:bg-[#0b625c]"]:hover { background-color: #0e56b3 !important; }
-[class*="focus:border-[#0f766e]"]:focus { border-color: #438eef !important; }
-input, select, textarea { color-scheme: dark; }
-
-@media (prefers-reduced-motion: no-preference) {
-  button, a { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
-}
+body.motorsport { background: #111820; color: #eef3f8; }
+body.motorsport [class*="bg-[#f7f7f4]"], body.motorsport [class*="bg-[#f1f3ef]"], body.motorsport [class*="bg-[#fbfbf9]"], body.motorsport [class*="bg-[#f5f6f3]"], body.motorsport [class*="bg-[#f5f7f4]"], body.motorsport [class*="bg-[#f2f2ed]"] { background-color: #111820 !important; }
+body.motorsport [class*="bg-white"] { background-color: #171f28 !important; }
+body.motorsport [class*="bg-[#e8f3f0]"], body.motorsport [class*="bg-[#e6f3ef]"], body.motorsport [class*="bg-[#dbe9e4]"] { background-color: rgb(23 105 210 / 16%) !important; }
+body.motorsport [class*="text-[#202b2a]"], body.motorsport [class*="text-[#263431]"], body.motorsport [class*="text-[#283632]"], body.motorsport [class*="text-[#3b4945]"], body.motorsport [class*="text-[#43504b]"], body.motorsport [class*="text-[#58625e]"] { color: #eef3f8 !important; }
+body.motorsport [class*="text-[#0f766e]"] { color: #80b5ff !important; }
+body.motorsport [class*="text-[#68716e]"], body.motorsport [class*="text-[#78817e]"], body.motorsport [class*="text-[#7c8581]"], body.motorsport [class*="text-[#89928f]"], body.motorsport [class*="text-[#929a96]"], body.motorsport [class*="text-[#979f9c]"], body.motorsport [class*="text-[#9aa19e]"] { color: #91a0ae !important; }
+body.motorsport [class*="border-[#e9e9e3]"], body.motorsport [class*="border-[#e6e8e2]"], body.motorsport [class*="border-[#efefeb]"], body.motorsport [class*="border-[#f0f0ec]"], body.motorsport [class*="border-[#ededE8]"] { border-color: rgb(255 255 255 / 9%) !important; }
+body.motorsport [class*="bg-[#0f766e]"] { background-color: #1769d2 !important; }
+body.motorsport [class*="hover:bg-[#0b625c]"]:hover { background-color: #0e56b3 !important; }
+body.motorsport [class*="focus:border-[#0f766e]"]:focus { border-color: #438eef !important; }
+body.motorsport input, body.motorsport select, body.motorsport textarea { color-scheme: dark; }
+body.motorsport { --background: 220 25% 9%; --foreground: 210 25% 94%; --card: 218 22% 13%; --card-foreground: 210 25% 94%; --popover: 218 22% 13%; --popover-foreground: 210 25% 94%; --primary: 214 82% 48%; --primary-foreground: 0 0% 100%; --secondary: 216 18% 19%; --secondary-foreground: 210 25% 94%; --muted: 216 18% 19%; --muted-foreground: 213 12% 66%; --accent: 216 18% 19%; --accent-foreground: 210 25% 94%; --border: 216 18% 23%; --input: 216 18% 23%; --ring: 214 82% 55%; }
+@media (prefers-reduced-motion: no-preference) { button, a { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; } }
